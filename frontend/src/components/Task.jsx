@@ -119,7 +119,7 @@ function Task() {
         </div>
       ) : (
         <div className='d-flex flex-column h-100 justify-content-between' style={{ marginTop: '45px'}}>
-          <div className={`w-100 custom-scroll ${showCompletedTask ? 'd-flex flex-column flex-grow-1' : ''}`} style={{ height: 'calc(100vh - 285px)' }}>
+          <div className={`w-100 custom-scroll task-list ${showCompletedTask ? 'd-flex flex-column flex-grow-1' : ''}`}>
             {!showCompletedTask && state.tasks.filter(task => task.status !== 'completed').length === 0 ? (
               <div className='w-100 d-flex justify-content-center align-items-center flex-column py-2'>
                 <div className='secondary-color' style={{opacity: 0.8}}> No tasks found </div>

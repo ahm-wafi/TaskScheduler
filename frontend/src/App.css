@@ -1,8 +1,318 @@
 #root {
-  width: 100vw;
-  height: 100vh;
-  max-width: none;
+  width: 100%;
+  min-height: 100vh;
   margin: 0;
   padding: 0;
   text-align: left;
+}
+
+/* Two panels side by side on larger screens. */
+.app-shell {
+  display: flex;
+  gap: 1rem;
+  height: 100vh;
+  padding: 1rem;
+}
+
+.app-panel {
+  height: 100%;
+}
+
+.app-panel-task {
+  width: 35%;
+}
+
+.app-panel-timer {
+  width: 65%;
+}
+
+/* Leaves room for the add-task form, including its duration fields. */
+.task-list {
+  height: calc(100vh - 285px);
+}
+
+.timer-display {
+  font-size: clamp(4rem, 20vw, 8.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Phones and small tablets: stack the panels, timer first. */
+@media (max-width: 767.98px) {
+  .app-shell {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .app-panel-task,
+  .app-panel-timer {
+    width: 100%;
+  }
+
+  .app-panel-timer {
+    order: -1;
+    height: 70vh;
+    height: 70svh;
+    min-height: 460px;
+  }
+
+  .app-panel-task {
+    height: 75vh;
+    height: 75svh;
+    min-height: 420px;
+  }
+
+  .task-list {
+    height: calc(max(75vh, 420px) - 253px);
+    height: calc(max(75svh, 420px) - 253px);
+  }
+}
+
+/* ---------- Timer settings window ---------- */
+/* Near the top on large screens. It never grows past the screen;
+   anything longer scrolls inside it. */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10.9vh 12px 12px;
+  background-color: rgba(51, 74, 109, 0.9);
+}
+
+.settings-modal {
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+  border: 1px solid #0f172a;
+  border-radius: 12px;
+  background-color: #0f172a;
+  outline: none;
+}
+
+.settings-modal.has-error {
+  border-color: #ef4444;
+}
+
+/* On phones and short screens, start about mid-screen. The top edge stays put,
+   so the window doesn't jump when an error message appears. */
+@media (max-width: 767.98px), (max-height: 760px) {
+  .settings-overlay {
+    padding-top: max(12px, calc(50svh - 300px));
+  }
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  color: #e5e7eb;
+  font-size: 0.9375rem;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-title {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.settings-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: #9ca3af;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .settings-close:hover {
+    background-color: #1e293b;
+    color: #ffffff;
+  }
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+/* The title already separates the first section, so it needs no line. */
+.settings-header + .settings-section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.settings-heading {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.settings-field label {
+  color: #cbd5e1;
+  font-size: 0.8125rem;
+}
+
+.settings-field-narrow {
+  max-width: 12rem;
+}
+
+.settings-input {
+  display: flex;
+  align-items: baseline;
+  border: 1px solid #3f5575;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.settings-input:focus-within {
+  border-color: #5b8cff;
+  box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.25);
+}
+
+.settings-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.settings-unit {
+  flex: none;
+  padding-right: 0.75rem;
+  color: #9ca3af;
+  font-size: 0.8125rem;
+}
+
+.settings-field.has-error label,
+.settings-hint.is-error {
+  color: #f87171;
+}
+
+.settings-field.has-error .settings-input {
+  border-color: #ef4444;
+}
+
+.settings-hint {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.8125rem;
+}
+
+.settings-switch {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-switch-label {
+  color: #e5e7eb;
+}
+
+.settings-switch .form-check-input {
+  flex: none;
+  float: none;
+  width: 2.5rem;
+  height: 1.375rem;
+  margin: 0.125rem 0 0;
+  border-color: #3f5575;
+  background-color: #1e293b;
+  cursor: pointer;
+}
+
+.settings-switch .form-check-input:not(:checked):not(:focus) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23cbd5e1'/%3e%3c/svg%3e");
+}
+
+.settings-switch .form-check-input:checked {
+  border-color: #5b8cff;
+  background-color: #5b8cff;
+}
+
+.settings-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: #cbd5e1;
+}
+
+.settings-stat strong {
+  margin-left: 0.375rem;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-reset {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #3f5575;
+  border-radius: 999px;
+  background-color: transparent;
+  color: #cbd5e1;
+  font-size: 0.8125rem;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .settings-reset:hover {
+    border-color: #5b8cff;
+    color: #ffffff;
+  }
+}
+
+.settings-reset.is-confirming {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.settings-close:focus-visible,
+.settings-reset:focus-visible {
+  outline: 2px solid #93b2ff;
+  outline-offset: 2px;
+}
+
+.settings-done {
+  width: 100%;
 }
