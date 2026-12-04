@@ -8,10 +8,15 @@ export default function TaskView({ task, dispatch }) {
     const [updateTaskValue, setUpdateTaskValue] = useState(task.text)
     const [hoverItem, setHoverItem] = useState(false)
     const [error, setError] = useState(false) 
-    const {timerState, timerDispatch} = useTimer({ hours: task.duration?.hours || 0, minutes: task.duration?.minutes || 0, seconds: task.duration?.seconds || 0 })
+    // Tasks saved with an end time keep counting down across page refreshes.
+    // Older tasks without one start from their full duration.
+    const fullSeconds = Number(task.duration?.hours || 0) * 3600 + Number(task.duration?.minutes || 0) * 60 + Number(task.duration?.seconds || 0)
+    const secondsLeft = task.endsAt ? Math.max(0, Math.ceil((task.endsAt - Date.now()) / 1000)) : fullSeconds
+    const {timerState, timerDispatch} = useTimer({ hours: 0, minutes: 0, seconds: secondsLeft })
     
     useEffect(() => {
-        if (task.duration === null || !task.addDuration) return
+        // No countdown or alarm for completed tasks, or for timers that already ran out.
+        if (!task.duration || !task.addDuration || task.status === 'completed' || secondsLeft === 0) return
         timerDispatch({ type: 'START' })
         
         // eslint-disable-next-line react-hooks/exhaustive-deps
