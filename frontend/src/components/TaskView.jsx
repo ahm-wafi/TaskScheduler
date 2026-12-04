@@ -8,10 +8,15 @@ export default function TaskView({ task, dispatch }) {
     const [updateTaskValue, setUpdateTaskValue] = useState(task.text)
     const [hoverItem, setHoverItem] = useState(false)
     const [error, setError] = useState(false) 
-    const {timerState, timerDispatch} = useTimer({ hours: task.duration?.hours || 0, minutes: task.duration?.minutes || 0, seconds: task.duration?.seconds || 0 })
+    // Tasks saved with an end time keep counting down across page refreshes.
+    // Older tasks without one start from their full duration.
+    const fullSeconds = Number(task.duration?.hours || 0) * 3600 + Number(task.duration?.minutes || 0) * 60 + Number(task.duration?.seconds || 0)
+    const secondsLeft = task.endsAt ? Math.max(0, Math.ceil((task.endsAt - Date.now()) / 1000)) : fullSeconds
+    const {timerState, timerDispatch} = useTimer({ hours: 0, minutes: 0, seconds: secondsLeft })
     
     useEffect(() => {
-        if (task.duration === null || !task.addDuration) return
+        // No countdown or alarm for completed tasks, or for timers that already ran out.
+        if (!task.duration || !task.addDuration || task.status === 'completed' || secondsLeft === 0) return
         timerDispatch({ type: 'START' })
         
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,7 +68,7 @@ export default function TaskView({ task, dispatch }) {
                     )}
                 </div>
                 <div className="d-flex gap-1">                
-                    <button className="btn p-0 focus:shadow-none focus:outline-none border-0" onClick={() => {setOpenUpdateTask(true)}}>
+                    <button type="button" aria-label="Edit task" title="Edit task" className="btn p-0 focus:shadow-none focus:outline-none border-0" onClick={() => {setOpenUpdateTask(true)}}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" stroke-linecap="round" stroke-linejoin="round" className="hover-stroke-light">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -81,7 +86,7 @@ export default function TaskView({ task, dispatch }) {
                     >
                         <TaskUpdateModal updateTaskValue={updateTaskValue} setUpdateTaskValue={setUpdateTaskValue} setError={setError} error={error}/>
                     </Modal>
-                    <button className="btn p-0 focus:shadow-none focus:outline-none border-0" onClick={handleDelete}>
+                    <button type="button" aria-label="Delete task" title="Delete task" className="btn p-0 focus:shadow-none focus:outline-none border-0" onClick={handleDelete}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" className="hover-stroke-light">
                             <polyline points="3,6 5,6 21,6"></polyline>
                             <path d="M19,6V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V6M8,6V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V6"></path>
@@ -107,9 +112,10 @@ const modalStyle = {
     borderRadius: '12px',
     position: 'absolute',
     height: 'fit-content',
-    width: '365px',
+    width: 'min(365px, calc(100vw - 24px))',
     top: '10.9vh',
-    left: 'calc(50% - 182.5px)',
+    left: '50%',
+    transform: 'translateX(-50%)',
     outline: 'none'
   },
 }

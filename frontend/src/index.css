@@ -50,14 +50,76 @@ button {
   background-color: #334a6d;
 }
 
-.primary-button-hover:hover{
-  background-color: #6ea0ff;
-  transition: background-color 0.5s ease;
-}
-
 .primary-button{
   background-color: #5b8cff;
   color: #ffffff;
+}
+
+/* ---------- Buttons with a hover effect ----------
+   Dark buttons get a little lighter on hover; blue buttons get a little deeper,
+   so their white text stays readable. Buttons press in slightly while held. */
+.btn.primary-button-hover {
+  --btn-bg: #334a6d;
+  --btn-hover-bg: #3b578a;
+  --btn-press-bg: #37517c;
+  --btn-color: rgba(255, 255, 255, 0.87);
+  --btn-hover-color: #ffffff;
+  background-color: var(--btn-bg);
+  color: var(--btn-color);
+  border-color: transparent;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.btn.primary-button-hover.secondary-color-button {
+  --btn-bg: #3f5575;
+  --btn-hover-bg: #456090;
+  --btn-press-bg: #425b83;
+  --btn-color: #ffffff;
+}
+
+.btn.primary-button-hover.primary-button {
+  --btn-bg: #5b8cff;
+  --btn-hover-bg: #5482f1;
+  --btn-press-bg: #4e7ae5;
+  --btn-color: #ffffff;
+}
+
+/* Only on devices with a mouse or trackpad, so a tap on a phone doesn't leave the hover color on. */
+@media (hover: hover) {
+  .btn.primary-button-hover:hover {
+    background-color: var(--btn-hover-bg);
+    color: var(--btn-hover-color);
+  }
+}
+
+.btn.primary-button-hover:active:not(:disabled) {
+  background-color: var(--btn-press-bg);
+  color: var(--btn-hover-color);
+  border-color: transparent;
+  transform: scale(0.97);
+}
+
+/* Bootstrap leaves the pressed border color unset on plain .btn buttons,
+   which drew a white outline while a button was held down. */
+.btn {
+  --bs-btn-active-border-color: transparent;
+}
+
+/* A clear outline when moving between buttons with the keyboard. */
+.btn:focus-visible {
+  outline: 2px solid #93b2ff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn.primary-button-hover {
+    transition: none;
+  }
+
+  .btn.primary-button-hover:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .no-spinner::-webkit-outer-spin-button,
