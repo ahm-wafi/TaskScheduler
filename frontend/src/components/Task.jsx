@@ -72,10 +72,10 @@ function Task() {
     let stringValue = String(value)
 
     // Prevent non-numeric input
-    stringValue = stringValue.replace(/\D/, '');
+    stringValue = stringValue.replace(/\D/g, '');
 
-    // Parse and validate
-    const numValue = Math.round(Number(stringValue));
+    // Keep the field empty while typing a new number
+    const numValue = stringValue === '' ? '' : Math.round(Number(stringValue));
 
     setDurations(prev => ({
       ...prev,
@@ -119,7 +119,7 @@ function Task() {
         </div>
       ) : (
         <div className='d-flex flex-column h-100 justify-content-between' style={{ marginTop: '45px'}}>
-          <div className={`w-100 custom-scroll ${showCompletedTask ? 'd-flex flex-column flex-grow-1' : ''}`} style={{ height: 'calc(100vh - 285px)' }}>
+          <div className={`w-100 custom-scroll task-list ${showCompletedTask ? 'd-flex flex-column flex-grow-1' : ''}`}>
             {!showCompletedTask && state.tasks.filter(task => task.status !== 'completed').length === 0 ? (
               <div className='w-100 d-flex justify-content-center align-items-center flex-column py-2'>
                 <div className='secondary-color' style={{opacity: 0.8}}> No tasks found </div>
@@ -141,16 +141,22 @@ function Task() {
                   const formData = new FormData(e.target);
                   const taskText = formData.get('task');
                   const addDuration = formData.get('addDuration') === 'on';
-                  const hours = formData.get('hours');
-                  const minutes = formData.get('minutes');
-                  const seconds = formData.get('seconds');
+                  const hours = formData.get('hours') || 0;
+                  const minutes = formData.get('minutes') || 0;
+                  const seconds = formData.get('seconds') || 0;
+                  // A duration of 0:00:00 counts as no duration.
+                  const totalSeconds = Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+                  const hasDuration = addDuration && totalSeconds > 0;
                   if (taskText && taskText.trim()) {
+                    const now = Date.now();
                     dispatch({ type: ACTIONS.ADD_TASK, payload: {
-                       id: Date.now(),
+                       id: now,
                        text: taskText.trim(), 
                        status: 'pending', 
-                       addDuration: addDuration,
-                       duration: addDuration ? { hours, minutes, seconds } : null 
+                       addDuration: hasDuration,
+                       duration: hasDuration ? { hours, minutes, seconds } : null,
+                       // Saved so the countdown continues after a page refresh.
+                       endsAt: hasDuration ? now + totalSeconds * 1000 : null
                     } });
                     e.target.reset();
                     setDurations({ hours: 0, minutes: 10, seconds: 0 });
@@ -160,8 +166,8 @@ function Task() {
                   <input name="task" className="form-control-sm bg-white text-black w-100 no-spinner rounded-3 no-outline border" type="text" placeholder="Add a new task"></input>
                   
                   <div className="d-flex form-check gap-2 align-items-center justify-content-center">
-                      <input name="addDuration" className='form-check-input card-background my-1' checked={addDuration} onChange={(e) => setAddDuration(e.target.checked)} type="checkbox" />
-                      <label className="text-white form-check-label">
+                      <input id="add-duration" name="addDuration" className='form-check-input card-background my-1' checked={addDuration} onChange={(e) => setAddDuration(e.target.checked)} type="checkbox" />
+                      <label htmlFor="add-duration" className="text-white form-check-label">
                           Add Duration
                       </label>
                   </div>
@@ -169,6 +175,7 @@ function Task() {
                   <div className="d-flex align-items-center gap-2 ">
                     <input
                       name="hours"
+                      aria-label="Hours"
                       className="form-control bg-white text-black no-spinner rounded-2 text-center"
                       style={{ width: "50px", height: "32px", opacity: addDuration ? 1 : 0.5 }} inputMode="numeric" type="text" pattern='[0-9]*'
                       value={durations.hours}
@@ -183,6 +190,7 @@ function Task() {
                     <span style={{ opacity: addDuration ? 1 : 0.5 }}>:</span>
                     <input
                       name="minutes"
+                      aria-label="Minutes"
                       className="form-control bg-white text-black no-spinner rounded-2 text-center"
                       style={{ width: "50px", height: "32px", opacity: addDuration ? 1 : 0.5 }} inputMode="numeric" type="text" pattern='[0-9]*'
                       value={durations.minutes}
@@ -197,6 +205,7 @@ function Task() {
                     <span style={{ opacity: addDuration ? 1 : 0.5 }}>:</span>
                     <input
                       name="seconds"
+                      aria-label="Seconds"
                       className="form-control bg-white text-black no-spinner rounded-2 text-center"
                       style={{ width: "50px", height: "32px", opacity: addDuration ? 1 : 0.5 }} inputMode="numeric" type="text" pattern='[0-9]*'
                       value={durations.seconds}

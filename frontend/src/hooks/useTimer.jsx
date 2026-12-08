@@ -57,8 +57,8 @@ function timerReducer(state, action) {
 }
 
 function useTimer(duration) {
-  const alarmAudio = new Audio('./freesound_community-alarm-clock-short-6402-[AudioTrimmer.com].mp3');
-  const audioAlarmRef = useRef(alarmAudio);
+  // Created once, the first time the alarm plays, instead of on every render.
+  const audioAlarmRef = useRef(null);
 
   const initialState = {
     status: 'idle',
@@ -82,7 +82,9 @@ function useTimer(duration) {
 
   useEffect(() => {
     if (!state.shouldPlayAlarm) return;
-    console.log(state.shouldPlayAlarm)
+    if (!audioAlarmRef.current) {
+      audioAlarmRef.current = new Audio('./freesound_community-alarm-clock-short-6402-[AudioTrimmer.com].mp3');
+    }
     const audioElement = audioAlarmRef.current;
     audioElement.play().catch(e => console.log('Audio play failed:', e));
 
