@@ -12,7 +12,7 @@ type User struct {
 	FirstName    string    `json:"first_name" gorm:"not null;size:50"`
 	LastName     string    `json:"last_name" gorm:"not null;size:50"`
 	Email        string    `json:"email" gorm:"not null;uniqueIndex;size:255"`
-	PasswordHash string    `json:"password" gorm:"not null;size:255"`
+	PasswordHash string    `json:"-" gorm:"not null;size:255"` // never sent in API responses
 	PhoneNumber  *string   `json:"phone_number" gorm:"size:20"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`

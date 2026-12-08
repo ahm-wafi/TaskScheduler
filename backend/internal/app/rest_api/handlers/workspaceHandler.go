@@ -3,48 +3,50 @@ package handlers
 import (
 	"backend/internal/app/rest_api/database"
 	"backend/internal/app/rest_api/models"
-	"fmt"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
-// AddWorkspace creates a new workspace
+// AddWorkspace creates a new workspace owned by the logged-in user
 func AddWorkspace(c *gin.Context) {
-	var workspace models.Workspace
-	if err := c.ShouldBindJSON(&workspace); err != nil {
+	var req struct {
+		Name string `json:"name" binding:"required,max=255"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// Generate new ID if not provided
-	if workspace.ID == "" {
-		workspace.ID = uuid.New().String()
-	}
-
-	// Create workspace using GORM
-	if err := database.DB.Create(&workspace).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create workspace"})
+	// The owner is whoever is logged in, never an owner_id from the request body
+	var owner models.User
+	if err := database.DB.First(&owner, "id = ?", c.GetString("userID")).Error; err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not found"})
 		return
 	}
 
-	// Add owner to workspace members
-	var owner models.User
-	if err := database.DB.First(&owner, "id = ?", workspace.OwnerID).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Owner not found"})
+	workspace := models.Workspace{
+		ID:      uuid.New().String(),
+		Name:    req.Name,
+		OwnerID: owner.ID,
+	}
+
+	// Create the workspace and add the owner as a member together, so one can't happen without the other
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&workspace).Error; err != nil {
+			return err
+		}
+		return tx.Model(&workspace).Association("Members").Append(&owner)
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create workspace"})
 		return
 	}
 
 	// assign user to workspace as owner
 	workspace.Owner = owner
-
-	// Create many-to-many relationship
-	if err := database.DB.Model(&workspace).Association("Members").Append(&owner); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add owner to workspace members"})
-		return
-	}
 
 	c.JSON(http.StatusCreated, workspace)
 }
@@ -54,9 +56,11 @@ func UpdateWorkspace(c *gin.Context) {
 	workspaceID := c.Param("id")
 	userID := c.GetString("userID") // Get from middleware context
 
-	fmt.Println("UpdateWorkspace - userID:", userID)
-	var workspace models.Workspace
-	if err := c.ShouldBindJSON(&workspace); err != nil {
+	// Only the name can change, so owner_id or id in the body can't hand the workspace to someone else
+	var req struct {
+		Name string `json:"name" binding:"required,max=255"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -74,7 +78,7 @@ func UpdateWorkspace(c *gin.Context) {
 	}
 
 	// Update workspace using GORM
-	result := database.DB.Model(&models.Workspace{}).Where("id = ?", workspaceID).Updates(&workspace)
+	result := database.DB.Model(&models.Workspace{}).Where("id = ?", workspaceID).Update("name", req.Name)
 
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update workspace"})
@@ -134,9 +138,7 @@ func GetAllWorkspaces(c *gin.Context) {
 	userID := c.GetString("userID")
 
 	// Pagination parameters
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
-	offset := (page - 1) * limit
+	page, limit, offset := pageParams(c)
 
 	var workspaces []models.Workspace
 	var total int64

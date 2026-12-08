@@ -4,7 +4,6 @@ import (
 	"backend/internal/app/rest_api/database"
 	"backend/internal/app/rest_api/middleware"
 	"backend/internal/app/rest_api/models"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -14,33 +13,41 @@ import (
 
 // AddUser creates a new user
 func AddUser(c *gin.Context) {
-	var user models.User
-	if err := c.ShouldBindJSON(&user); err != nil {
+	// A separate request type, so the password is read from the body but never written back out
+	var req struct {
+		FirstName   string  `json:"first_name" binding:"required,max=50"`
+		LastName    string  `json:"last_name" binding:"required,max=50"`
+		Email       string  `json:"email" binding:"required,email,max=255"`
+		Password    string  `json:"password" binding:"required,min=8,max=72"`
+		PhoneNumber *string `json:"phone_number" binding:"omitempty,max=20"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// Generate new ID if not provided
-	if user.ID == "" {
-		user.ID = uuid.New().String()
+	// Hash password before storing (bcrypt uses at most 72 bytes, hence the max above)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
+		return
 	}
 
-	fmt.Println("User:", user)
-	// Hash password before storing
-	if user.PasswordHash != "" {
-		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.PasswordHash), bcrypt.DefaultCost)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
-			return
-		}
-		user.PasswordHash = string(hashedPassword)
-	} else {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Password is required"})
-		return
+	user := models.User{
+		ID:           uuid.New().String(),
+		FirstName:    req.FirstName,
+		LastName:     req.LastName,
+		Email:        req.Email,
+		PasswordHash: string(hashedPassword),
+		PhoneNumber:  req.PhoneNumber,
 	}
 
 	// Create user using GORM
 	if err := database.DB.Create(&user).Error; err != nil {
+		if isUniqueViolation(err) {
+			c.JSON(http.StatusConflict, gin.H{"error": "Email is already registered"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
 		return
 	}
@@ -86,8 +93,6 @@ func GetUser(c *gin.Context) {
 	userID := c.GetString("userID")
 
 	// Only allow users to see their own profile
-	fmt.Println("User ID from context:", userID)
-	fmt.Println("User ID from param:", c.Param("id"))
 	if c.Param("id") != "" && c.Param("id") != userID {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
 		return

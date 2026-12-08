@@ -4,6 +4,7 @@ import (
 	"backend/api/server"
 	config "backend/configs"
 	"backend/internal/app/rest_api/database"
+	"backend/internal/app/rest_api/middleware"
 	"log"
 )
 
@@ -22,6 +23,12 @@ func main() {
 	log.Printf("Database config: Host=%s, Port=%s, User=%s, DBName=%s",
 		cfg.Database.Host, cfg.Database.Port, cfg.Database.User, cfg.Database.DBName)
 
+	// Anyone who knows the token secret can forge logins, so don't start without a private one
+	if cfg.JWT.Secret == "" {
+		log.Fatal("JWT_SECRET is not set. Add it to configs/dev.env (see configs/dev.env.example).")
+	}
+	middleware.SetJWTSecret(cfg.JWT.Secret)
+
 	// Initialize database connection using config
 	err = database.Connect(cfg.Database.Host, cfg.Database.Port, cfg.Database.User, cfg.Database.Password, cfg.Database.DBName)
 	if err != nil {
@@ -29,6 +36,6 @@ func main() {
 	}
 	defer database.Close()
 
-	// Start server
-	server.Server()
+	// Start server on SERVER_PORT
+	server.Server(cfg.Server.Port)
 }
