@@ -195,8 +195,11 @@ export default function Authentication({ setIsAuthenticated }) {
                                 id='password'
                                 value={formData.password}
                                 onChange={handleInputChange}
+                                minLength={isLogin ? undefined : 8}
+                                aria-describedby={isLogin ? undefined : 'password-help'}
                                 required
                                 />
+                                {!isLogin && <div className='form-text' id='password-help'>Use at least 8 characters.</div>}
                             </div>
 
                             <button

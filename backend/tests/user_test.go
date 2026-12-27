@@ -4,7 +4,46 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
+
+	"backend/internal/app/rest_api/database"
+	"backend/internal/app/rest_api/models"
+
+	"github.com/golang-jwt/jwt/v5"
 )
+
+func TestSignupPasswordLength(t *testing.T) {
+	const email = "wstest-badpassword@example.com"
+	for _, password := range []string{"a", "1234567", strings.Repeat("a", 73)} {
+		r := call(t, "POST", "/users/signup", "", "", map[string]string{
+			"first_name": "Test", "last_name": "Password", "email": email, "password": password,
+		})
+		if r.Code == http.StatusCreated {
+			t.Cleanup(func() { deleteUser(str(r.Body, "user_id")) })
+		}
+		expect(t, r, http.StatusBadRequest)
+	}
+	var count int64
+	if err := database.DB.Model(&models.User{}).Where("email = ?", email).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("rejected sign-ups created %d users (err %v)", count, err)
+	}
+}
+
+// Tokens signed with a secret anyone could guess must not be accepted.
+func TestForgedTokensAreRejected(t *testing.T) {
+	u := newUser(t, "forged")
+	expect(t, call(t, "GET", "/users", u.Token, "", nil), http.StatusOK)
+	for _, secret := range []string{"", "default-secret-change-in-production"} {
+		forged, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+			"user": map[string]any{"id": u.ID},
+			"exp":  time.Now().Add(time.Hour).Unix(),
+		}).SignedString([]byte(secret))
+		if err != nil {
+			t.Fatal(err)
+		}
+		expect(t, call(t, "GET", "/users", forged, "", nil), http.StatusUnauthorized)
+	}
+}
 
 func TestUserProfile(t *testing.T) {
 	u := newUser(t, "profile")

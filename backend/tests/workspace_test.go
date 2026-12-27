@@ -30,6 +30,7 @@ import (
 	"backend/api/server/router"
 	config "backend/configs"
 	"backend/internal/app/rest_api/database"
+	"backend/internal/app/rest_api/middleware"
 	"backend/internal/app/rest_api/models"
 
 	"github.com/gin-gonic/gin"
@@ -45,6 +46,10 @@ func TestMain(m *testing.M) {
 	if name := os.Getenv("TEST_DB_NAME"); name != "" {
 		cfg.Database.DBName = name
 	}
+	if cfg.JWT.Secret == "" {
+		log.Fatal("JWT_SECRET is not set in configs/dev.env")
+	}
+	middleware.SetJWTSecret(cfg.JWT.Secret)
 	// Never send real emails from tests: sendEmail fails fast without a key,
 	// and the handlers treat a failed email as non-fatal.
 	os.Setenv("RESEND_API_KEY", "")

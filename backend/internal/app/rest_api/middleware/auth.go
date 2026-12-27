@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	config "backend/configs"
 	"fmt"
 	"net/http"
 	"strings"
@@ -11,14 +10,17 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// GetJWTSecret returns the JWT secret from config
+// jwtSecret signs and checks tokens. main sets it once at startup.
+var jwtSecret []byte
+
+// SetJWTSecret sets the secret used to sign and check tokens
+func SetJWTSecret(secret string) {
+	jwtSecret = []byte(secret)
+}
+
+// GetJWTSecret returns the JWT secret set at startup
 func GetJWTSecret() []byte {
-	cfg, err := config.LoadConfig("configs/dev.env")
-	if err != nil {
-		// Fallback to default if config fails
-		return []byte("default-secret-change-in-production")
-	}
-	return []byte(cfg.JWT.Secret)
+	return jwtSecret
 }
 
 // GenerateAccessToken creates a JWT token for user
@@ -67,9 +69,6 @@ func GetCurrentAccessToken(c *gin.Context) map[string]string {
 	tokenParts := strings.Split(tokenString, ".")
 	if len(tokenParts) != 3 {
 		fmt.Println("Token doesn't have 3 parts:", len(tokenParts))
-		for i, part := range tokenParts {
-			fmt.Printf("Part %d: %s (length: %d)\n", i, part, len(part))
-		}
 		return map[string]string{}
 	}
 

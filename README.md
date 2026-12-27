@@ -55,6 +55,7 @@ Task Scheduler is a web app that keeps your tasks and meetings side by side. Add
 **Backend** (`backend/configs/dev.env`):
 - Database: `taskscheduler` (user: `postgres`, password: `<your DB_PASSWORD>`)
 - Server: `localhost:8080`
+- `JWT_SECRET`: a long random value (required, the server won't start without it)
 
 **Frontend** (`frontend/.env`):
 - API URL: `http://localhost:8080`

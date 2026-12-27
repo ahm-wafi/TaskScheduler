@@ -56,7 +56,7 @@ func LoadConfig(envPath string) (*Config, error) {
 			Port: getEnv("SERVER_PORT", "8080"),
 		},
 		JWT: JWTConfig{
-			Secret: getEnv("JWT_SECRET", "default-secret-change-in-production"),
+			Secret: getEnv("JWT_SECRET", ""),
 		},
 	}
 

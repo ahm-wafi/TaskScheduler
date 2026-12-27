@@ -58,6 +58,12 @@ func AddUser(c *gin.Context) {
 		return
 	}
 
+	// bcrypt only accepts up to 72 bytes
+	if len(req.Password) < 8 || len(req.Password) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "The password must be 8 to 72 characters long"})
+		return
+	}
+
 	// Reject an email that is already registered (ignoring case) with a clear message
 	var existingCount int64
 	if err := database.DB.Model(&models.User{}).Where("LOWER(email) = LOWER(?)", req.Email).Count(&existingCount).Error; err != nil {
