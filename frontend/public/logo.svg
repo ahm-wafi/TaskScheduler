@@ -1,0 +1,2 @@
+<!-- A calendar day with a quarter hour marked out; the gap between them is clock hands at 3:00 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#3d6fee" d="M0 14A14 14 0 0 1 14 0H24A4 4 0 0 1 28 4V32A4 4 0 0 0 32 36H60A4 4 0 0 1 64 40V50A14 14 0 0 1 50 64H14A14 14 0 0 1 0 50Z"/><path fill="#8fb0ff" d="M34 4A4 4 0 0 1 38 0A26 26 0 0 1 64 26A4 4 0 0 1 60 30H38A4 4 0 0 1 34 26Z"/></svg>

@@ -43,9 +43,14 @@ function timerReducer(state, action) {
       }
       return {
         ...state,
-        time: state.time - 1
+        time: Math.max(0, Math.floor((state.endTime - Date.now()) / 1000))
       };
     }
+    case TIMER_ACTIONS.PLAY_ALARM:
+      return {
+        ...state,
+        shouldPlayAlarm:true
+      };
     case TIMER_ACTIONS.STOP_ALARM:
       return {
         ...state,
@@ -56,13 +61,19 @@ function timerReducer(state, action) {
   }
 }
 
-function useTimer(duration) {
-  const alarmAudio = new Audio('./freesound_community-alarm-clock-short-6402-[AudioTrimmer.com].mp3');
-  const audioAlarmRef = useRef(alarmAudio);
+function useTimer(duration, endTime) {
+  const audioAlarmRef = useRef(null);
+
+  useEffect(() => {
+    if (!audioAlarmRef.current) {
+      audioAlarmRef.current = new Audio('/freesound_community-alarm-clock-short-6402-[AudioTrimmer.com].mp3');
+    }
+  }, []);
 
   const initialState = {
     status: 'idle',
-    time: Number(duration.hours) * 3600 + Number(duration.minutes) * 60 + Number(duration.seconds) || 0,
+    time: duration || 0,
+    endTime: endTime,
     shouldPlayAlarm: false,
   };
 
@@ -73,7 +84,7 @@ function useTimer(duration) {
     if (state.status !== 'running') return;
     const id = setInterval(() => {
       dispatch({ type: 'TICK' });
-    }, 1000);
+    }, 100);
     // clean up
     return () => {
       clearInterval(id);
@@ -82,7 +93,6 @@ function useTimer(duration) {
 
   useEffect(() => {
     if (!state.shouldPlayAlarm) return;
-    console.log(state.shouldPlayAlarm)
     const audioElement = audioAlarmRef.current;
     audioElement.play().catch(e => console.log('Audio play failed:', e));
 
@@ -91,7 +101,7 @@ function useTimer(duration) {
       audioElement.pause();
       audioElement.currentTime = 0;
     }
-  }, [state.shouldPlayAlarm, state.status]);
+  }, [state.shouldPlayAlarm]);
 
   return {
     timerState: { ...state },

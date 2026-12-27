@@ -11,10 +11,13 @@
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
+    "date-fns": "^4.1.0",
     "react": "^19.2.0",
     "react-bootstrap": "^2.10.10",
+    "react-confirm": "^0.5.0",
     "react-dom": "^19.2.0",
-    "react-modal": "^3.16.3"
+    "react-modal": "^3.16.3",
+    "react-router-dom": "^7.13.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

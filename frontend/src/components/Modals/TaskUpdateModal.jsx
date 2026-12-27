@@ -1,29 +1,25 @@
+import { useState } from 'react'
+import Modal from 'react-modal'
+import { modalStyle } from './ModalStyle'
+import ModalHeader from './ModalHeader'
 
-const TaskUpdateModal = ({ updateTaskValue, setUpdateTaskValue, setError, error }) => {
+// Renames a task. Mounted only while open, so it always starts from the current title.
+export default function TaskUpdateModal({ title, onSave, onClose }) {
+  const [value, setValue] = useState(title)
 
-    function handleUpdateTask(value){
-        if (hasError(value)) return
-        setUpdateTaskValue(value)
-    }
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSave(value.trim())
+  }
 
-    const hasError = (text) => {
-        setError(text.length === 0)
-    }
-    
-    return (
-    <>
-        <div className="m-2 d-flex flex-column gap-2 text-sm" >
-            <label className={error ? 'text-danger' : ''}>Task Name</label>
-            <input className="form-control bg-white text-black no-spinner rounded-4 no-outline" 
-            type="text" 
-            value={updateTaskValue} 
-            onChange={(e) => {handleUpdateTask(e.target.value)}}/>
-            <div className="text-danger" style={{height: '15px'}}>
-                {error ? 'Task name cannot be empty' : ''}
-            </div>
-        </div>
-    </>
-    )
+  return (
+    <Modal isOpen onRequestClose={onClose} style={modalStyle}>
+      <ModalHeader title='Edit task' onClose={onClose} />
+      <form className='dialog-body' onSubmit={handleSubmit}>
+        <label className='form-label' htmlFor='task-name'>Task name</label>
+        <input id='task-name' className='form-control mb-3' value={value} onChange={(e) => setValue(e.target.value)} autoFocus required />
+        <button type='submit' className='btn btn-primary w-100' disabled={!value.trim()}>Save task</button>
+      </form>
+    </Modal>
+  )
 }
-
-export default TaskUpdateModal

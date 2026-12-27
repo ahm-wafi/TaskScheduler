@@ -3,9 +3,9 @@ package handlers
 import (
 	"backend/internal/app/rest_api/database"
 	"backend/internal/app/rest_api/models"
-	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -13,6 +13,7 @@ import (
 
 // AddEvent creates a new event
 func AddEvent(c *gin.Context) {
+	workspaceID := c.GetString("workspaceID")
 	var event models.Event
 	if err := c.ShouldBindJSON(&event); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -23,6 +24,8 @@ func AddEvent(c *gin.Context) {
 	if event.ID == "" {
 		event.ID = uuid.New().String()
 	}
+	event.WorkspaceID = workspaceID
+	event.Workspace = models.Workspace{}
 
 	// Create event using GORM
 	if err := database.DB.Create(&event).Error; err != nil {
@@ -41,6 +44,7 @@ func AddEvent(c *gin.Context) {
 
 // UpdateEvent updates an existing event
 func UpdateEvent(c *gin.Context) {
+	workspaceID := c.GetString("workspaceID")
 	eventID := c.Param("id")
 
 	var event models.Event
@@ -49,8 +53,14 @@ func UpdateEvent(c *gin.Context) {
 		return
 	}
 
-	// Update event using GORM
-	result := database.DB.Model(&models.Event{}).Where("id = ?", eventID).Updates(&event)
+	// Never let the body change the target event, its workspace, or associations
+	event.ID = ""
+	event.WorkspaceID = ""
+	event.Workspace = models.Workspace{}
+	result := database.DB.Model(&models.Event{}).
+		Where("id = ? AND workspace_id = ?", eventID, workspaceID).
+		Omit("Workspace").
+		Updates(&event)
 
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update event"})
@@ -64,7 +74,7 @@ func UpdateEvent(c *gin.Context) {
 
 	// Get updated event
 	var updatedEvent models.Event
-	if err := database.DB.First(&updatedEvent, "id = ?", eventID).Error; err != nil {
+	if err := database.DB.First(&updatedEvent, "id = ? AND workspace_id = ?", eventID, workspaceID).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch updated event"})
 		return
 	}
@@ -74,10 +84,15 @@ func UpdateEvent(c *gin.Context) {
 
 // DeleteEvent deletes an event
 func DeleteEvent(c *gin.Context) {
+	workspaceID := c.GetString("workspaceID")
 	eventID := c.Param("id")
 
+	if workspaceID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "workspace_id is required"})
+		return
+	}
 	// Delete event using GORM
-	result := database.DB.Delete(&models.Event{}, "id = ?", eventID)
+	result := database.DB.Delete(&models.Event{}, "id = ? AND workspace_id = ?", eventID, workspaceID)
 
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete event"})
@@ -89,24 +104,18 @@ func DeleteEvent(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Event deleted successfully"})
+	c.JSON(http.StatusOK, gin.H{"id": eventID, "message": "Event deleted successfully"})
 }
 
 // GetAllEvents retrieves all events for a workspace
 func GetAllEvents(c *gin.Context) {
-	workspaceID := c.Query("workspace_id")
+	workspaceID := c.GetString("workspaceID")
 	eventType := c.Query("event_type")
 
-	fmt.Println("workspaceID:", workspaceID)
 	if workspaceID == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "workspace_id is required"})
 		return
 	}
-
-	// Pagination parameters
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
-	offset := (page - 1) * limit
 
 	var events []models.Event
 	var total int64
@@ -117,29 +126,62 @@ func GetAllEvents(c *gin.Context) {
 		strCond += " AND event_type = ?"
 		params = append(params, eventType)
 	}
+
+	if eventType == "meeting" {
+		// Add date range filter for one Month later and ago
+		strCond += " AND start_time < ?"
+		oneMonthsLater := time.Now().AddDate(0, 1, 0).Format("2006-01-02")
+		params = append(params, oneMonthsLater)
+
+		strCond += " AND start_time >= ?"
+		oneMonthsAgo := time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+		params = append(params, oneMonthsAgo)
+	}
+
 	// Get total count
 	if err := database.DB.Model(&models.Event{}).Where(strCond, params...).Count(&total).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to count events"})
 		return
 	}
 
-	// Get events with pagination
-	if err := database.DB.Where(strCond, params...).
-		Order("created_at DESC").
-		Limit(limit).
-		Offset(offset).
-		Find(&events).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch events"})
-		return
-	}
+	// pagination parameters
+	var page int
+	var limit int
+	var offset int
 
-	response := map[string]interface{}{
-		"events": events,
-		"pagination": map[string]interface{}{
-			"page":  page,
-			"limit": limit,
-			"total": total,
-		},
+	var response map[string]interface{}
+
+	if eventType == "task" {
+		page, _ = strconv.Atoi(c.DefaultQuery("page", "1"))
+		limit, _ = strconv.Atoi(c.DefaultQuery("limit", "10"))
+		offset = (page - 1) * limit
+		// Get events with pagination
+		if err := database.DB.Where(strCond, params...).
+			Order("created_at DESC").
+			Limit(limit).
+			Offset(offset).
+			Find(&events).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch events"})
+			return
+		}
+		response = map[string]interface{}{
+			"events": events,
+			"pagination": map[string]interface{}{
+				"page":  page,
+				"limit": limit,
+				"total": total,
+			},
+		}
+	} else {
+		if err := database.DB.Where(strCond, params...).
+			Order("created_at DESC").
+			Find(&events).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch events"})
+			return
+		}
+		response = map[string]interface{}{
+			"events": events,
+		}
 	}
 
 	c.JSON(http.StatusOK, response)

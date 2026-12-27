@@ -22,6 +22,7 @@ func Migrate(db *gorm.DB) error {
 		&models.User{},
 		&models.Workspace{},
 		&models.Event{},
+		&models.WorkspaceInvitation{},
 	); err != nil {
 		return err
 	}
@@ -31,7 +32,22 @@ func Migrate(db *gorm.DB) error {
 		return err
 	}
 
-	return nil
+	return uniquePendingInvitations(db)
+}
+
+// uniquePendingInvitations allows only one pending invitation per workspace and email.
+// Duplicates left over from before the index existed are removed, keeping the newest.
+func uniquePendingInvitations(db *gorm.DB) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`DELETE FROM workspace_invitations a USING workspace_invitations b
+			WHERE a.status = 'pending' AND b.status = 'pending'
+			AND a.workspace_id = b.workspace_id AND a.email = b.email
+			AND (a.created_at, a.id) < (b.created_at, b.id)`).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS uq_workspace_invitations_pending
+			ON workspace_invitations (workspace_id, email) WHERE status = 'pending'`).Error
+	})
 }
 
 // createEnums creates custom enum types for PostgreSQL
@@ -62,6 +78,7 @@ func updateConstraints(db *gorm.DB) error {
 	}{
 		{"fk_events_workspace", "events"},
 		{"fk_workspace_members_workspace", "workspace_members"},
+		{"fk_workspace_members_user", "workspace_members"},
 	}
 
 	for _, constraint := range constraints {
@@ -77,6 +94,11 @@ func updateConstraints(db *gorm.DB) error {
 	// Workspace_members -> Workspace (should have cascade)
 	if err := db.Exec("ALTER TABLE workspace_members ADD CONSTRAINT fk_workspace_members_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE").Error; err != nil {
 		log.Printf("Warning: Failed to create workspace_members constraint: %v", err)
+	}
+
+	// Workspace_members -> User (should have cascade when user is deleted)
+	if err := db.Exec("ALTER TABLE workspace_members ADD CONSTRAINT fk_workspace_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE").Error; err != nil {
+		log.Printf("Warning: Failed to create workspace_members user constraint: %v", err)
 	}
 
 	return nil

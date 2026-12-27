@@ -33,6 +33,7 @@ type Event struct {
 	DurationSeconds *int        `json:"duration_seconds" gorm:"check:duration_seconds >= 0"`
 	EventType       EventType   `json:"event_type" gorm:"type:event_type_enum;not null"`
 	Status          EventStatus `json:"status" gorm:"type:event_status_enum;default:'ongoing'"`
+	Color           *string     `json:"color" gorm:"type:varchar(7)"`
 	CreatedAt       time.Time   `json:"created_at"`
 	UpdatedAt       time.Time   `json:"updated_at"`
 
