@@ -1,5 +1,5 @@
 # TaskScheduler
-FocusCycle is product to track your time of work, short break, and long break. This product based on podomoro time
+Task Scheduler is a web app that keeps your tasks and meetings side by side. Add tasks with an optional countdown that sounds an alarm when time is up, and plan your meetings on a month calendar next to them. Everything lives in a workspace, so you can keep projects separate, or invite people by email to share the same tasks and calendar.
 
 ## Running the Project
 
