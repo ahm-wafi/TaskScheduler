@@ -71,17 +71,17 @@ export default function TaskView({ task, apiCall, onEventsChange }) {
             )}
             <div className='task-main'>
                 <input id={`task-${task.id}`} className='form-check-input' type="checkbox" checked={done} onChange={handleCheckboxChange} />
-                <label htmlFor={`task-${task.id}`} className={`task-title ${done ? 'done' : ''}`}>
+                <div htmlFor={`task-${task.id}`} className={`task-title ${done ? 'done' : ''}`}>
                     {task.title}
                     {!done && task.duration_seconds > 0 && (
                         <span className={`task-time ${timerState.time <= 0 ? 'over' : ''}`}>
                             {timerState.time > 0 ? `${formatTime(timerState.time)} left` : "Time's up"}
                         </span>
                     )}
-                </label>
+                </div>
                 <div className='d-flex'>
                     <button type='button' className='icon-btn' onClick={() => setOpenUpdateTask(true)} title='Edit task' aria-label={`Edit ${task.title}`}><EditIcon /></button>
-                    <button type='button' className='icon-btn danger' onClick={handleDelete} title='Delete task' aria-label={`Delete ${task.title}`}><TrashIcon /></button>
+                    {done && <button type='button' className='icon-btn danger' onClick={handleDelete} title='Delete task' aria-label={`Delete ${task.title}`}><TrashIcon /></button>}
                 </div>
             </div>
             {openUpdateTask && <TaskUpdateModal title={task.title} onSave={handleRename} onClose={() => setOpenUpdateTask(false)} />}

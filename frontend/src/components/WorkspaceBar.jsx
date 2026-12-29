@@ -49,7 +49,7 @@ export default function WorkspaceBar({ workspaces, activeId, onSwitch, onWorkspa
       <button className='btn btn-sm btn-quiet' onClick={() => setShowCreate(true)}>New workspace</button>
       {active && (
         <button className='btn btn-sm btn-quiet' onClick={() => setShowMembers(true)}>
-          {active.is_owner ? 'Members & invite' : 'Members'}
+          {active.is_owner ? 'Manage workspace' : 'Members'}
         </button>
       )}
 
