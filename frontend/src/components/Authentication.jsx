@@ -152,7 +152,7 @@ export default function Authentication({ setIsAuthenticated }) {
                                     type='text'
                                     className='form-control'
                                     name='first_name'
-                                id='first_name'
+                                    id='first_name'
                                     value={formData.first_name}
                                     onChange={handleInputChange}
                                     required={!isLogin}
@@ -164,7 +164,7 @@ export default function Authentication({ setIsAuthenticated }) {
                                     type='text'
                                     className='form-control'
                                     name='last_name'
-                                id='last_name'
+                                    id='last_name'
                                     value={formData.last_name}
                                     onChange={handleInputChange}
                                     required={!isLogin}

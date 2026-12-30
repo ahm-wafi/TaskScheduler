@@ -5,12 +5,15 @@ import { EventsApiCall } from '../api/eventsApi';
 
 function Task() {
   const [events, setEvents] = useState([]);
+  const [isLoadingTasks, setIsLoadingTasks] = useState(true);
   const fetchEvents = async () => {
       try {
         const data = await EventsApiCall({event_type: 'task'}, 'GET');
         setEvents(data?.events ?? []);
       } catch (error) {
         console.error('Failed to fetch events:', error);
+      } finally {
+        setIsLoadingTasks(false);
       }
     };
 
@@ -92,7 +95,13 @@ function Task() {
         <button type='button' className='icon-btn' onClick={fetchEvents} title='Refresh tasks' aria-label='Refresh tasks'><RefreshIcon /></button>
       </div>
 
-      {visibleTasks.length === 0 ? (
+      { isLoadingTasks ? (
+        <div className='d-grid vh-100' style={{ placeContent: 'center' }}>
+          <div className='spinner-border' role='status'>
+            <span className='visually-hidden'>Loading...</span>
+          </div>
+        </div>
+      ) : visibleTasks.length === 0 ? (
         <div className='empty-state'>
           {showCompletedTask ? 'Tasks you finish will show up here.' : 'No open tasks. Add one below.'}
         </div>
