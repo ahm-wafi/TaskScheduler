@@ -1,5 +1,4 @@
 [[redirects]]
-  from = "/api/*"
-  to = "https://api.excabrius.cloud"
+  from = "/*"
+  to = "/index.html"
   status = 200
-  force = true
