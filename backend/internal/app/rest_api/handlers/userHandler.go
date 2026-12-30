@@ -312,9 +312,9 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	// Find user by email
+	// Find user by email, ignoring capitals like sign-up does
 	var user models.User
-	if err := database.DB.Where("email = ?", req.Email).First(&user).Error; err != nil {
+	if err := database.DB.Where("LOWER(email) = LOWER(?)", strings.TrimSpace(req.Email)).First(&user).Error; err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
 		return
 	}

@@ -3,13 +3,41 @@ package handlers
 import (
 	"backend/internal/app/rest_api/database"
 	"backend/internal/app/rest_api/models"
+	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
+
+var hexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+// eventProblem trims the title and returns what is wrong with the event, or "" if nothing is.
+// The app's forms already prevent these, but anyone can call the API directly,
+// and the database would answer some of them with a 500 or not catch them at all.
+func eventProblem(e *models.Event) string {
+	e.Title = strings.TrimSpace(e.Title)
+	switch {
+	case e.Title == "":
+		return "Title is required"
+	case e.EventType != models.EventTypeTask && e.EventType != models.EventTypeMeeting:
+		return "Event type must be task or meeting"
+	case e.Status != models.EventStatusOngoing && e.Status != models.EventStatusCompleted:
+		return "Status must be ongoing or completed"
+	case e.StartTime != nil && e.EndTime != nil && e.EndTime.Before(*e.StartTime):
+		return "End time can't be before start time"
+	case e.DurationSeconds != nil && *e.DurationSeconds < 0:
+		return "Duration can't be negative"
+	case e.Color != nil && !hexColor.MatchString(*e.Color):
+		return "Color must be a hex color like #228B22"
+	}
+	return ""
+}
 
 // AddEvent creates a new event
 func AddEvent(c *gin.Context) {
@@ -17,6 +45,13 @@ func AddEvent(c *gin.Context) {
 	var event models.Event
 	if err := c.ShouldBindJSON(&event); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if event.Status == "" {
+		event.Status = models.EventStatusOngoing
+	}
+	if problem := eventProblem(&event); problem != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": problem})
 		return
 	}
 
@@ -47,19 +82,32 @@ func UpdateEvent(c *gin.Context) {
 	workspaceID := c.GetString("workspaceID")
 	eventID := c.Param("id")
 
+	// Start from the saved event, so the checks below see the event as it will be saved
 	var event models.Event
+	if err := database.DB.First(&event, "id = ? AND workspace_id = ?", eventID, workspaceID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Event not found"})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update event"})
+		}
+		return
+	}
+
+	// Fields in the body replace the saved ones; fields left out keep their saved values
 	if err := c.ShouldBindJSON(&event); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if problem := eventProblem(&event); problem != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": problem})
+		return
+	}
 
-	// Never let the body change the target event, its workspace, or associations
-	event.ID = ""
-	event.WorkspaceID = ""
-	event.Workspace = models.Workspace{}
+	// Save every field as checked, but never let the body change the target event,
+	// its workspace, its creation time, or associations
 	result := database.DB.Model(&models.Event{}).
 		Where("id = ? AND workspace_id = ?", eventID, workspaceID).
-		Omit("Workspace").
+		Select("*").Omit("ID", "WorkspaceID", "CreatedAt", "Workspace").
 		Updates(&event)
 
 	if result.Error != nil {

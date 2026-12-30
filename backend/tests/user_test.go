@@ -29,6 +29,22 @@ func TestSignupPasswordLength(t *testing.T) {
 	}
 }
 
+// Sign-up and invitations ignore capitals in emails, so login must too.
+func TestLoginIgnoresEmailCase(t *testing.T) {
+	u := newUser(t, "MixedCase") // signs up as wstest-...-MixedCase@example.com
+	login := func(email, password string) resp {
+		return call(t, "POST", "/users/login", "", "", map[string]string{"email": email, "password": password})
+	}
+	for _, email := range []string{strings.ToLower(u.Email), strings.ToUpper(u.Email), " " + u.Email + " "} {
+		r := login(email, "Secret123!")
+		expect(t, r, http.StatusOK)
+		if str(r.Body, "token") == "" {
+			t.Fatalf("login as %q returned no token: %s", email, r.Raw)
+		}
+	}
+	expect(t, login(strings.ToLower(u.Email), "wrong-password"), http.StatusUnauthorized)
+}
+
 // Tokens signed with a secret anyone could guess must not be accepted.
 func TestForgedTokensAreRejected(t *testing.T) {
 	u := newUser(t, "forged")
