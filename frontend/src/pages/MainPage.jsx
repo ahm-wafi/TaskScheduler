@@ -15,6 +15,7 @@ function MainPage() {
   const [workspaces, setWorkspaces] = useState([])
   const [activeWorkspaceId, setActiveId] = useState(getActiveWorkspaceId())
   const [workspacesLoaded, setWorkspacesLoaded] = useState(false)
+  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true)
 
   const [user, setUser] = useState(null)
   const [accessLost, setAccessLost] = useState(false)
@@ -36,6 +37,7 @@ function MainPage() {
       console.error('Failed to fetch workspaces:', error)
     } finally {
       setWorkspacesLoaded(true)
+      setIsLoadingWorkspaces(false)
     }
   }, [selectWorkspace])
 
@@ -99,6 +101,7 @@ function MainPage() {
                 activeId={activeWorkspaceId}
                 onSwitch={selectWorkspace}
                 onWorkspacesChanged={loadWorkspaces}
+                isLoadingWorkspaces={isLoadingWorkspaces}
               />
             </AppHeader>
             {accessLost && (

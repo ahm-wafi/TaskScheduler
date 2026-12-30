@@ -6,7 +6,7 @@ import { listMyInvitations } from '../api/workspaceApi'
 
 // WorkspaceBar switches the active workspace and opens the create / members / invitations dialogs.
 // onWorkspacesChanged(preferredId) asks the parent to reload the list and select preferredId if given.
-export default function WorkspaceBar({ workspaces, activeId, onSwitch, onWorkspacesChanged }) {
+export default function WorkspaceBar({ workspaces, activeId, onSwitch, onWorkspacesChanged, isLoadingWorkspaces }) {
   const [showCreate, setShowCreate] = useState(false)
   const [showMembers, setShowMembers] = useState(false)
   const [showInvites, setShowInvites] = useState(false)
@@ -27,6 +27,16 @@ export default function WorkspaceBar({ workspaces, activeId, onSwitch, onWorkspa
     }
     initialFetch()
   }, [loadInvitations])
+
+  if (isLoadingWorkspaces) {
+    return (
+      <div className='workspace-bar'>
+        <div className='spinner-border spinner-border-sm' role='status'>
+          <span className='visually-hidden'>Loading...</span>
+        </div>
+      </div>
+    )
+  }
 
   const active = workspaces.find(w => w.id === activeId)
 

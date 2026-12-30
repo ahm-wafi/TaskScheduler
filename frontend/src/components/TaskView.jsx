@@ -30,12 +30,13 @@ export default function TaskView({ task, apiCall, onEventsChange }) {
 
     const handleCheckboxChange = async () => {
         const newStatus = task.status === 'completed' ? 'ongoing' : 'completed';
+        onEventsChange(prev => prev.map(event => event.id === task.id ? { ...event, status: newStatus } : event));
         const response = await apiCall({ id: task.id, status: newStatus }, 'PUT');
         if (response && response.id) {
-            onEventsChange(prev => prev.map(event => event.id === task.id ? { ...event, status: newStatus } : event));
             return
         } else {
             setErrorMessage(response?.error || 'Failed to update task')
+            onEventsChange(prev => prev.map(event => event.id === task.id ? { ...event, status: task.status } : event));
         }
     };
 
